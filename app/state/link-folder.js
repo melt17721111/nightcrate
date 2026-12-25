@@ -6,7 +6,7 @@
 // The folder is any folder on a storage drive. The drive stays the download's root, which the queue
 // checks for free space and identity; the folder is only where the file (and what it unzips to) goes.
 
-import { STORE_FOLDER, filesFolder } from './store-folder.js';
+import { STORE_FOLDER, extractedFolder, filesFolder } from './store-folder.js';
 
   // The file name is at most 220 bytes (download-formats.js), and the console's paths at most 1024.
   var MAX_FOLDER = 760;
@@ -26,13 +26,16 @@ import { STORE_FOLDER, filesFolder } from './store-folder.js';
     return "file";
   }
 
-  // What the picker offers for a kind of file, the default first: a package installs, and anything
-  // else is kept as it is unless the user asks for more. A file of no known kind can still turn out
-  // to be a package or an archive once its first bytes are read, so "install" stays offered.
+  // What the picker offers for a kind of file, the default first. A package installs. An archive
+  // (zip, 7z, rar, tar) unzips and what it holds installs, as Overdrive did: its packages install,
+  // its game images and game folders go where ShadowMount looks, and anything else stays where it
+  // unzipped. Anything else is kept as it is unless the user asks for more; a file of no known kind
+  // can still turn out to be a package or an archive once its first bytes are read, so "install"
+  // stays offered.
   function choicesFor(format) {
     const kind = kindOf(format);
     if (kind === "package") return ["install", "keep"];
-    if (kind === "archive") return ["keep", "unzip", "install"];
+    if (kind === "archive") return ["install", "unzip", "keep"];
     return ["keep", "install"];
   }
 
@@ -112,4 +115,4 @@ import { STORE_FOLDER, filesFolder } from './store-folder.js';
     });
   }
 
-export { AFTER, STORE_FOLDER, checkFolder, choicesFor, filesFolder, folderFormats, folderNameInput, inFolder, kindOf, parentOf, rerooted, rootOf, subfolders };
+export { AFTER, STORE_FOLDER, checkFolder, choicesFor, extractedFolder, filesFolder, folderFormats, folderNameInput, inFolder, kindOf, parentOf, rerooted, rootOf, subfolders };

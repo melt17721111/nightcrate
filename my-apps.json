@@ -3,7 +3,7 @@
     "Your store's apps. After editing, run: python tools/build_my_catalog.py",
     "id: four capital letters and five digits (MYAP00001). For a .pkg, its own title id lets the store see it is installed.",
     "downloads[].after: install (a .pkg installs; a zip of an app folder unzips and installs), unzip (unzip into the folder, install nothing) or keep (save the file as it is).",
-    "downloads[].folder: where it is saved on the drive the player picks, like Nightcrate/payloads. Left out, a file that is kept or unzipped goes to Nightcrate/files, and a package to Nightcrate/packages.",
+    "downloads[].folder: where it is saved on the drive the player picks, like Nightcrate/payloads. Left out, a file that is kept goes to Nightcrate/files, an archive unzips into Nightcrate/extracted, and a package to Nightcrate/packages.",
     "downloads[].sizeBytes and sha256 are optional; when given they must be exact, because the download is checked against them.",
     "downloads[].archivePassword: only for a password-protected archive; it is the one password tried.",
     "The two apps below are examples: replace them with your own."

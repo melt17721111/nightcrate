@@ -11,9 +11,9 @@ const ROOTS = ['/data', '/mnt/usb0'];
 const formats = folderFormats(DownloadFormats);
 const link = (filename, folder, after) => linkRelease({url: `https://archive.org/download/item/${filename}`, filename, folder, after});
 
-test('a package installs by default, and anything else is kept as it is', () => {
+test('a package installs and an archive unzips and installs by default; anything else is kept', () => {
   assert.deepEqual(choicesFor('pkg'), ['install', 'keep']);
-  assert.deepEqual(choicesFor('zip'), ['keep', 'unzip', 'install']);
+  for (const type of ['zip', '7z', 'rar', 'tar.gz']) assert.deepEqual(choicesFor(type), ['install', 'unzip', 'keep'], type);
   assert.deepEqual(choicesFor('exfat'), ['keep', 'install']);
   assert.deepEqual(choicesFor('binary'), ['keep', 'install']);
   assert.equal(kindOf('tar.gz'), 'archive');
@@ -110,4 +110,14 @@ test('a whole link pasted after the address the box starts with is the link used
   assert.deepEqual(linkInput('https://archive.org/download/https://archive.org/download/item/tool.zip'),
     {kind: 'link', value: 'https://archive.org/download/item/tool.zip', name: 'tool.zip'});
   assert.equal(linkInput('  https://archive.org/download/item/app.pkg ').value, 'https://archive.org/download/item/app.pkg');
+});
+
+test(`an archive unzips into Nightcrate's extracted folder, anything kept into its files folder`, async () => {
+  const {extractedFolder, filesFolder} = await import('./store-folder.js');
+  assert.equal(extractedFolder('/data'), '/data/Nightcrate/extracted');
+  assert.equal(extractedFolder('/mnt/usb0/'), '/mnt/usb0/Nightcrate/extracted');
+  assert.equal(filesFolder('/mnt/usb0'), '/mnt/usb0/Nightcrate/files');
+  const zipped = link('tool.7z', '/data/Nightcrate/extracted', 'install');
+  const planned = formats.artifact(zipped, '/data');
+  assert.deepEqual([planned.destination, planned.nextAction], ['/data/Nightcrate/extracted/tool.7z', 'extraction-required']);
 });

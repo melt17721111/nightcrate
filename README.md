@@ -19,9 +19,11 @@ Overdrive without touching it (see [Next to Overdrive](#next-to-overdrive)).
   in [`my-apps.json`](my-apps.json): homebrew, payloads, tools, anything you host.
 - **Add a link from anywhere.** Press **+** at the top of the screen, paste or type a file's link
   (an archive.org download link, a GitHub release asset, any direct link) and it downloads.
-- **Packages install, everything else is kept.** A `.pkg` installs once it is down. Any other
-  file goes to the `Nightcrate/files` folder on the drive, or to a folder you pick. A zip can be
-  kept, unzipped there, or unzipped with the packages inside it installed.
+- **Packages install, archives unzip, everything else is kept.** A `.pkg` installs once it is
+  down. A zip, 7z or rar unzips into `Nightcrate/extracted`: the packages in it (`.pkg`, `.fpkg`)
+  install, its game images go to `homebrew/` for ShadowMount+, and anything else (an `.iso`, say)
+  stays in the folder it unzipped to. Any other file is kept in `Nightcrate/files`. The folder
+  picker lets you pick another folder, or keep an archive as it is, or unzip it without installing.
 - **Archive.org sign-in.** On the Downloads page, **Links and accounts** signs in to your
   Archive.org account, for files that need a signed-in account to download.
 - **Downloads pick up where they stopped,** on the internal storage or a USB drive.
@@ -57,13 +59,15 @@ Everything Nightcrate downloads is in its own folder on the drive you pick in Se
 
 | Folder | What is in it |
 | --- | --- |
-| `Nightcrate/files/` | Files that are not packages: payloads, saves, zips you keep. The easy place to find them, over FTP or in a file manager |
+| `Nightcrate/files/` | Files that are not packages or archives: payloads, saves, anything you keep as it is. The easy place to find them, over FTP or in a file manager |
+| `Nightcrate/extracted/` | What each zip, 7z or rar unzipped to, a folder per archive. Its packages are installed from there and its game images moved to `homebrew/`; anything else stays |
 | `Nightcrate/packages/` | `.pkg` files, installed from there |
-| `Nightcrate/archives/`, `Nightcrate/extracted/` | Archives from the catalog that install, and what they unzip to |
+| `Nightcrate/archives/` | Archives from the catalog, until they unzip |
 | `homebrew/` | Game images (`.exfat`, `.ffpkg`), where ShadowMount+ looks for them |
 
-The folder picker opens in `Nightcrate/files`, so one press of **Save here** keeps a file there.
-Pick any other folder, or make a new one, for a file that belongs somewhere else.
+The folder picker opens in `Nightcrate/extracted` for an archive and in `Nightcrate/files` for
+anything else, so one press of **Save here** does the usual thing. Pick any other folder, or make
+a new one, for a file that belongs somewhere else.
 
 ## Next to Overdrive
 

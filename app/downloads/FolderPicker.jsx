@@ -1,8 +1,9 @@
 // Where a pasted link is saved, and what happens to the file once it is down (state/link-folder.js).
 // The drives on top, the folders of the one open below them, then the choice of what to do with the
 // file. Not everything a link names installs: a payload, a save or a zip of loose files is kept, or
-// unzipped, in the folder picked here. It opens in Nightcrate's files folder on the drive, the easy
-// place to find them again (store-folder.js). Circle goes up a folder, and closes at the top of a drive.
+// unzipped, in the folder picked here. It opens where the choice puts the file (store-folder.js): an
+// archive that unzips in Nightcrate's extracted folder, anything kept as it is in its files folder,
+// the easy place to find them again. Circle goes up a folder, and closes at the top of a drive.
 
 import '../assets/Inter-Regular.ttf';
 import {useEffect,useMemo,useRef,useState} from 'react';
@@ -10,7 +11,7 @@ import {FileSystem,FocusScope,ScrollView,Text,View} from '@ps5-react/core';
 import {useT} from '../i18n/index.js';
 import {driveName,freeBytes,storageRoots} from '../state/downloads.js';
 import {formatOf} from '../state/link-download.js';
-import {checkFolder,choicesFor,filesFolder,folderNameInput,kindOf,parentOf,rootOf,subfolders} from '../state/link-folder.js';
+import {checkFolder,choicesFor,extractedFolder,filesFolder,folderNameInput,kindOf,parentOf,rootOf,subfolders} from '../state/link-folder.js';
 import {useNavActions} from '../state/nav.jsx';
 import {formatBytes} from '../state/size.js';
 import {Button2} from '../ui/Button.jsx';
@@ -48,16 +49,21 @@ function afterHint(t,choice,kind,root) {
 export function FolderPicker({filename,initialRoot,onPick,onClose}) {
   const t=useT(),{focusLater}=useNavActions();
   const [roots]=useState(()=>storageRoots());
-  // Nightcrate's files folder on the drive Settings names, made the first time it is needed.
-  const [path,setPath]=useState(()=>{
-    const drive=roots.includes(initialRoot)?initialRoot:roots[0];
-    const files=filesFolder(drive);
-    try{if(!FileSystem.exists(files))FileSystem.mkdir(files,{recursive:true});return files;}
-    catch{return drive;}
-  });
   const kind=kindOf(formatOf(filename));
   const choices=useMemo(()=>choicesFor(formatOf(filename)),[filename]);
+  // Where a choice puts the file on the drive Settings names: an archive that unzips goes to
+  // Nightcrate's extracted folder, anything kept as it is to its files folder. Made when needed.
+  const startFor=choice=>{
+    const drive=roots.includes(initialRoot)?initialRoot:roots[0];
+    const folder=kind==='archive'&&choice!=='keep'?extractedFolder(drive):filesFolder(drive);
+    try{if(!FileSystem.exists(folder))FileSystem.mkdir(folder,{recursive:true});return folder;}
+    catch{return drive;}
+  };
+  const [path,setPath]=useState(()=>startFor(choices[0]));
   const [after,setAfter]=useState(choices[0]);
+  // Until the user opens a folder, the picker follows the choice; then the folder is theirs.
+  const moved=useRef(false);
+  const keepFocus=useRef(false);
   const [naming,setNaming]=useState(false);
   const [version,setVersion]=useState(0);
   const [error,setError]=useState('');
@@ -72,9 +78,17 @@ export function FolderPicker({filename,initialRoot,onPick,onClose}) {
   // The first view starts on Save here; a folder opened after it starts on its first row.
   useEffect(()=>{
     if(!opened.current){opened.current=true;focusLater('folder:save');return;}
+    if(keepFocus.current){keepFocus.current=false;return;}
     focusLater(listing.folders.length?'folder:row:0':parent?'folder:up':'folder:save');
   },[path]);
-  const open=next=>{setError('');setPath(next);};
+  const open=next=>{moved.current=true;setError('');setPath(next);};
+  // A choice moves the picker to its own folder, the focus staying on the choice.
+  const choose=choice=>{
+    setAfter(choice);
+    if(moved.current)return;
+    const next=startFor(choice);
+    if(next!==path){keepFocus.current=true;setError('');setPath(next);}
+  };
   const back=()=>{
     if(naming)return true;
     if(parent)open(parent);else onClose();
@@ -120,7 +134,7 @@ export function FolderPicker({filename,initialRoot,onPick,onClose}) {
           </ScrollView>
           <Text style={{fontFamily:FONT,fontSize:20,fontWeight:600,letterSpacing:1,color:colors.subtle}}>{t('folder.after')}</Text>
           <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
-            {choices.map(choice=><Button2 key={choice} label={mark(choice===after,afterLabel(t,choice,kind))} focusKey={`folder:after:${choice}`} onPress={()=>setAfter(choice)}/>)}
+            {choices.map(choice=><Button2 key={choice} label={mark(choice===after,afterLabel(t,choice,kind))} focusKey={`folder:after:${choice}`} onPress={()=>choose(choice)}/>)}
           </View>
           <Text style={{fontFamily:FONT,fontSize:19,lineHeight:27,color:colors.muted}}>{afterHint(t,after,kind,root)}</Text>
           {error?<Text style={{fontFamily:FONT,fontSize:20,lineHeight:28,color:colors.warn,numberOfLines:3,ellipsizeMode:'tail'}}>{error}</Text>:null}

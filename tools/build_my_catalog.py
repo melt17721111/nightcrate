@@ -145,8 +145,10 @@ def release(app, raw, index, today):
     target = folder(raw.get("folder"), f"{where}.folder")
     # Nothing installs from a file kept as it is: it goes where it is easy to find, Nightcrate's files
     # folder on the drive the player picks (app/state/store-folder.js).
-    if after in ("keep", "unzip") and not target:
+    if after == "keep" and not target:
         target = "Nightcrate/files"
+    if after == "unzip" and not target:
+        target = "Nightcrate/extracted"
     size = raw.get("sizeBytes")
     if size is not None and (not isinstance(size, int) or isinstance(size, bool) or size <= 0):
         raise Problem(f"{where}.sizeBytes must be the file's exact size in bytes, or left out")

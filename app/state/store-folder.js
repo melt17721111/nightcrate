@@ -6,3 +6,6 @@
 
 export const STORE_FOLDER = "Nightcrate";
 export const filesFolder = (root) => `${String(root).replace(/\/+$/, "")}/${STORE_FOLDER}/files`;
+// What a zip, 7z or rar unzips to: the packages in it install from there, game images move on to
+// the homebrew folder, and anything else (an .iso, say) stays there.
+export const extractedFolder = (root) => `${String(root).replace(/\/+$/, "")}/${STORE_FOLDER}/extracted`;

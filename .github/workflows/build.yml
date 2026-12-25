@@ -110,3 +110,24 @@ jobs:
           esac
           gh release view "$tag" --json isDraft,tagName,assets \
             --jq '"\(.tagName) draft=\(.isDraft) " + ([.assets[] | "\(.name) \(.size)"] | join(", "))'
+
+  app-tests:
+    # The app's own tests (tools/test_app.py), beside the build: a failing test is reported here and
+    # does not hold up Nightcrate.exfat.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install the framework's packages
+        working-directory: ps5-react
+        run: npm ci --ignore-scripts
+
+      - name: Run the app's tests
+        run: python3 tools/test_app.py
