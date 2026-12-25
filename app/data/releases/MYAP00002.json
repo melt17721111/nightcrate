@@ -1,0 +1,21 @@
+[
+  {
+    "id": "r52792825f718",
+    "format": "binary",
+    "filename": "example-payload.elf",
+    "url": "https://archive.org/download/your-archive-item/example-payload.elf",
+    "requiresBrowser": false,
+    "sizeBytes": null,
+    "version": "0.3",
+    "category": "game",
+    "provider": "archive.org",
+    "source": "my-apps",
+    "flow": "direct",
+    "label": "Version 0.3",
+    "platform": "ps5",
+    "record": "my-apps-MYAP00002-0",
+    "health": "ok",
+    "after": "keep",
+    "folder": "Nightcrate/files"
+  }
+]

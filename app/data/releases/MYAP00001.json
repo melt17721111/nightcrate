@@ -1,0 +1,20 @@
+[
+  {
+    "id": "r7748af08d25e",
+    "format": "zip",
+    "filename": "ExampleApp-1.0.zip",
+    "url": "https://archive.org/download/your-archive-item/ExampleApp-1.0.zip",
+    "requiresBrowser": false,
+    "sizeBytes": null,
+    "version": "1.0",
+    "category": "game",
+    "provider": "archive.org",
+    "source": "my-apps",
+    "flow": "direct",
+    "label": "Version 1.0",
+    "platform": "ps5",
+    "record": "my-apps-MYAP00001-0",
+    "health": "ok",
+    "after": "install"
+  }
+]

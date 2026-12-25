@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/half144/ps5-react/main/app.schema.json",
+  "titleId": "PPSA99427",
+  "contentId": "UP9000-PPSA99427_00-NIGHTCRATE000000",
+  "name": "Nightcrate",
+  "version": "01.000.000",
+  "render": { "width": 1920, "height": 1080 },
+  "surface": { "width": 1920, "height": 1080 },
+  "refreshRate": 60,
+  "textFonts": ["chinese", "chinese-traditional", "japanese", "bengali", "devanagari", "arabic"],
+  "resources": ["data/releases", "data/pages", "i18n/locales"],
+  "jsonResourcePacks": {"data/catalog": ["data/releases", "data/pages"]},
+  "filesystemAccess": "console",
+  "networking": true,
+  "timeoutSeconds": 0
+}
