@@ -17,13 +17,23 @@ Overdrive without touching it (see [Next to Overdrive](#next-to-overdrive)).
 
 - **A store front of your own apps.** The catalog page, its rails, search and filters list the apps
   in [`my-apps.json`](my-apps.json): homebrew, payloads, tools, anything you host.
+- **Your own homebrew database.** Like Overdrive's Homebrew section, but with your apps: host one
+  JSON file (see [Your own homebrew database](#your-own-homebrew-database)), or upload your files to
+  an archive.org item, then paste its link. Its apps fill the **Homebrew** page, each with its own
+  page and download, and you pick which ones to get. It is read again at every launch.
 - **Add a link from anywhere.** Press **+** at the top of the screen, paste or type a file's link
-  (an archive.org download link, a GitHub release asset, any direct link) and it downloads.
-- **Packages install, archives unzip, everything else is kept.** A `.pkg` installs once it is
-  down. A zip, 7z or rar unzips into `Nightcrate/extracted`: the packages in it (`.pkg`, `.fpkg`)
-  install, its game images go to `homebrew/` for ShadowMount+, and anything else (an `.iso`, say)
-  stays in the folder it unzipped to. Any other file is kept in `Nightcrate/files`. The folder
-  picker lets you pick another folder, or keep an archive as it is, or unzip it without installing.
+  (an archive.org download link, a GitHub release asset, any direct link), pick its folder, and it
+  downloads. A database's link (a `.json` file or an archive.org item) adds its apps instead.
+- **Nothing installs until you say so.** Once a file is down, Nightcrate asks what to do with it:
+  - **Install**: a `.pkg` installs, and a game image moves to `homebrew/` for ShadowMount+.
+  - **Unzip and install**: a zip, 7z or rar unzips. Its packages (`.pkg`, `.fpkg`) install, its
+    game images go to `homebrew/`, and anything else (an `.iso`, say) stays in the folder it
+    unzipped to.
+  - **Unzip only**: the archive unzips and nothing in it installs.
+  - **Keep in folder**: the file stays where it downloaded, as it is.
+  - **Later**: the question waits on the Downloads page.
+
+  A file nothing installs (a payload, a save) is simply kept.
 - **Archive.org sign-in.** On the Downloads page, **Links and accounts** signs in to your
   Archive.org account, for files that need a signed-in account to download.
 - **Downloads pick up where they stopped,** on the internal storage or a USB drive.
@@ -59,15 +69,55 @@ Everything Nightcrate downloads is in its own folder on the drive you pick in Se
 
 | Folder | What is in it |
 | --- | --- |
-| `Nightcrate/files/` | Files that are not packages or archives: payloads, saves, anything you keep as it is. The easy place to find them, over FTP or in a file manager |
-| `Nightcrate/extracted/` | What each zip, 7z or rar unzipped to, a folder per archive. Its packages are installed from there and its game images moved to `homebrew/`; anything else stays |
-| `Nightcrate/packages/` | `.pkg` files, installed from there |
-| `Nightcrate/archives/` | Archives from the catalog, until they unzip |
-| `homebrew/` | Game images (`.exfat`, `.ffpkg`), where ShadowMount+ looks for them |
+| `Nightcrate/files/` | Every download, until you choose what to do with it, and what you keep. The easy place to find files, over FTP or in a file manager |
+| `Nightcrate/extracted/` | What each zip, 7z or rar from `Nightcrate/files` unzipped to, a folder per archive. Its packages are installed from there and its game images moved to `homebrew/`; anything else stays |
+| `homebrew/` | Game images (`.exfat`, `.ffpkg`) you chose to install, where ShadowMount+ looks for them |
 
-The folder picker opens in `Nightcrate/extracted` for an archive and in `Nightcrate/files` for
-anything else, so one press of **Save here** does the usual thing. Pick any other folder, or make
-a new one, for a file that belongs somewhere else.
+The folder picker opens in `Nightcrate/files`, so one press of **Save here** does the usual thing.
+Pick any other folder, or make a new one, for a file that belongs somewhere else: an archive in a
+folder you picked unzips into a new folder there.
+
+## Your own homebrew database
+
+A homebrew database is one JSON file that lists apps and their downloads, the way the community
+catalog behind Overdrive's Homebrew section does. Host it anywhere the console can reach (a GitHub
+repository, using the file's **Raw** link, works well), then on the **Homebrew** page press **Add
+database** and paste its link. [`database-example.json`](database-example.json) is a start:
+
+```json
+{
+  "name": "My homebrew",
+  "apps": [
+    {
+      "id": "my-tool",
+      "title": "My Tool",
+      "version": "1.2",
+      "kind": "tool",
+      "developer": "me",
+      "cover": "https://example.com/my-tool.png",
+      "summary": "One line about it.",
+      "downloads": [
+        { "url": "https://archive.org/download/my-homebrew/my-tool.zip" }
+      ]
+    }
+  ]
+}
+```
+
+Only `title` and a download's `url` are needed. Everything else is optional:
+
+- `kind`: `app`, `game` or `tool`, for the Homebrew page's chips.
+- `about`: a list of paragraphs for the app's page. `screenshots`: a list of image links.
+- `releaseDate`: like `2026-12-25`. `category`, `genres`, `license`, `titleId`.
+- A download's `filename`, `sizeBytes`, `sha256` (checked before anything installs), `label`, `version`
+  and `archivePassword`. `folder` is where it downloads on the drive, like `payloads`.
+- `after` (`install`, `unzip` or `keep`) only picks the button offered first when it is down.
+
+An archive.org item is a database too: paste the item's link (`https://archive.org/details/<item>`)
+and every file you uploaded to it becomes an app, named after the file. Put a `nightcrate.json` in
+the item and that file is used instead, with your titles, covers and descriptions.
+
+The page lists each database's apps under a chip of its own, with **Refresh** and **Remove**.
 
 ## Next to Overdrive
 
@@ -97,12 +147,9 @@ python3 tools/build_my_catalog.py --check   # checks my-apps.json, writes nothin
 python3 tools/build_my_catalog.py           # writes app/data/
 ```
 
-Each download says what happens once it is down, with `after`:
-
-- `install`, the default for a `.pkg`: installed.
-- `keep`, the default for anything else: kept as it is, in `Nightcrate/files` unless its `folder`
-  names another place on the drive.
-- `unzip`: an archive is unzipped there, and nothing in it is installed.
+Once a download is down, Nightcrate asks whether to install it or keep it. A download's `after`
+(`install`, `unzip` or `keep`) picks the button offered first, and its `folder` where it downloads,
+`Nightcrate/files` when it names none.
 
 Covers are optional: without one, an app shows its title on its tint colour.
 

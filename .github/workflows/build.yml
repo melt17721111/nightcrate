@@ -121,12 +121,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The background service's tests ask for Node 24 (remote/package.json "engines").
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Install the framework's packages
         working-directory: ps5-react
+        run: npm ci --ignore-scripts
+
+      - name: Install the background service's packages
+        working-directory: remote
         run: npm ci --ignore-scripts
 
       - name: Run the app's tests

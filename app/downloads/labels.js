@@ -24,6 +24,7 @@ import { COMPLETE } from '../state/download-queue.js';
     "installed",
     "streamed",
     "extraction-required",
+    "choice-required",
     "removing"
   ]);
   var WAITING = ["resolving", "connecting", "verifying", "pausing", "finishing", "removing"];

@@ -16,6 +16,8 @@ import { NavPill, useNavLayouts } from './NavPill.jsx';
 import { useSections } from './useSections.js';
 import { VERSION } from '../version.js';
 import { useLinkAdder } from '../downloads/link-adder.jsx';
+import { ChoicePrompt } from '../downloads/ChoicePrompt.jsx';
+import { openDatabase } from '../homebrew/HomebrewScreen.jsx';
 import { primaryKey } from '../downloads/DownloadRow.jsx';
 import { FocusScope, Text, View } from '@ps5-react/core';
 
@@ -28,10 +30,14 @@ import { FocusScope, Text, View } from '@ps5-react/core';
     const { top } = useNavState();
 
     const immersive = useIsImmersive();
-    // The Add button: a link from anywhere, then the Downloads page with its new row in focus.
+    // The Add button: a link from anywhere, then the Downloads page with its new row in focus. A
+    // database's link opens the Homebrew section on its apps instead.
     const adder = useLinkAdder({ onAdded: (id) => {
       on.downloads();
       nav.focusLater(primaryKey(id));
+    }, onDatabase: (added) => {
+      openDatabase(added.key);
+      on.homebrew();
     } });
     const [layouts, track] = useNavLayouts();
     const down = top.name === "browse" ? "page" : top.name === "homebrew" ? "homebrew-page" : "screen";
@@ -181,7 +187,9 @@ import { FocusScope, Text, View } from '@ps5-react/core';
         })
       ] }) }) }),
       // The Add button's link box and folder picker, over everything, the header included.
-      adder.dialogs
+      adder.dialogs,
+      // A finished download's question: install it or keep it (downloads/ChoicePrompt.jsx).
+      /* @__PURE__ */ (0, jsx)(ChoicePrompt, {})
     ] });
   }
 

@@ -81,7 +81,7 @@ test('a busy older service has its active jobs paused, is stopped, and the user 
 test('an older service that stays busy is left alone and the user is told to wait', async () => {
   const w = world({installing: true});
   try {
-    await assert.rejects(w.client.ensure(), /An older Overdrive service is still busy\. Wait for it to finish, then reopen Overdrive\.$/);
+    await assert.rejects(w.client.ensure(), /An older Nightcrate service is still busy\. Wait for it to finish, then reopen Nightcrate\.$/);
     assert.deepEqual(methods(w), []);
     assert.equal(w.starts, 0);
     await assert.rejects(w.client.ensure(), /still busy/);
@@ -101,7 +101,7 @@ test('queued jobs are paused too, since the older service counts them as busy', 
 test('downloads paused before the older service turned out to be busy are named in the message', async () => {
   const w = world({installing: true, jobs: [{id: 'a', state: 'downloading'}]});
   try {
-    await assert.rejects(w.client.ensure(), /An older Overdrive service is still busy\. Wait for it to finish, then reopen Overdrive and resume your paused downloads in Downloads\.$/);
+    await assert.rejects(w.client.ensure(), /An older Nightcrate service is still busy\. Wait for it to finish, then reopen Nightcrate and resume your paused downloads in Downloads\.$/);
     assert.equal(w.starts, 0);
   } finally {w.client.dispose();}
 });
@@ -109,8 +109,8 @@ test('downloads paused before the older service turned out to be busy are named 
 test('a mismatch that survives one replacement throws the original message instead of looping', async () => {
   const w = world({started: OLD});
   try {
-    await assert.rejects(w.client.ensure(), /A different Overdrive service is running\. Restart your PS5, then reopen Overdrive\./);
-    await assert.rejects(w.client.ensure(), /A different Overdrive service is running/);
+    await assert.rejects(w.client.ensure(), /A different Nightcrate service is running\. Restart your PS5, then reopen Nightcrate\./);
+    await assert.rejects(w.client.ensure(), /A different Nightcrate service is running/);
     assert.equal(methods(w).filter((method) => method === 'service.stop').length, 1);
     assert.equal(w.starts, 1);
   } finally {w.client.dispose();}
@@ -119,7 +119,7 @@ test('a mismatch that survives one replacement throws the original message inste
 test('a refused stop asks the user to wait rather than to pause downloads the app cannot reach', async () => {
   const w = world({stopError: 'Pause active downloads before stopping the service.'});
   try {
-    await assert.rejects(w.client.ensure(), /An older Overdrive service is still busy\. Wait for it to finish, then reopen Overdrive\.$/);
+    await assert.rejects(w.client.ensure(), /An older Nightcrate service is still busy\. Wait for it to finish, then reopen Nightcrate\.$/);
     assert.equal(w.starts, 0);
   } finally {w.client.dispose();}
 });

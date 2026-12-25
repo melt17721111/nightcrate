@@ -27,6 +27,8 @@ import { serviceAvailable,serviceClient,createServiceQueue } from './remote-serv
     // In Nightcrate's own folder on each drive, and a link in the folder picked for it (link-folder.js).
     formats: storeFormats,
     storeFolder: STORE_FOLDER,
+    // Each file waits, once down, for the user to install it or keep it (download-queue.js decide).
+    askAfter: true,
     dataDir: FileSystem.dataDir,
     stateDir,
     platform: Platform.OS,

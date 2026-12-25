@@ -41,6 +41,8 @@ import { Text, View } from '@ps5-react/core';
     // Handed to the PS5's own Downloads: not installed yet, and followed there, not here.
     streamed: { icon: "controller", text: "download.button.streamed" },
     "extraction-required": { icon: "circleCheck", text: "download.button.extraction-required" },
+    // Down, and waiting for the user to install it or keep it (downloads/ChoicePrompt.jsx).
+    "choice-required": { icon: "download", text: "download.button.choice-required" },
     removing: { icon: "delete", text: "download.button.removing" }
   };
   var INK = { dark: { color: "#0d0d0f" }, light: { color: "#f2f2f3" }, disabled: { color: "#a3a3ab" } };

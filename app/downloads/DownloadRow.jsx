@@ -10,6 +10,7 @@ import { StatsStrip } from './StatsStrip.jsx';
 import { PANEL_KEY } from './SummaryPanel.jsx';
 import { STALE_PARTIAL, cause, explainError } from './errors.js';
 import { WAITING, clearAction, clientOf, shownState, stateLabel } from './labels.js';
+import { askAbout } from './ChoicePrompt.jsx';
 import { shapeOf } from './useQueue.js';
 import { isOverdriveCdn } from '../game/sources.js';
 import { focusEnd, useLocale, useT } from '../i18n/index.js';
@@ -34,7 +35,7 @@ import { Text, View } from '@ps5-react/core';
     if (format && format !== "binary") return format;
     return job2.inspected || FILE_KIND.exec(job2.fileName || "")?.[1] || format || "binary";
   }
-  function primary({ state, error: error2 }, run, openGame) {
+  function primary({ id, state, error: error2 }, run, openGame) {
     if (state === "pausing") return { icon: "pause", label: "downloads.action.pausing", onPress: () => {
     } };
     if (BUSY.includes(state)) return { icon: "pause", label: "downloads.action.pause", onPress: () => run("pause") };
@@ -43,6 +44,8 @@ import { Text, View } from '@ps5-react/core';
     if (state === "failed") return { icon: "download", label: "downloads.action.retry", onPress: () => run("resume") };
     if (state === "awaiting-browser") return { icon: "play", label: "downloads.action.continueOnPage", onPress: openGame, page: true };
     if (state === "downloaded") return { icon: "circleCheck", label: "downloads.action.install", onPress: () => run("register") };
+    // Down, and waiting to be installed or kept: the question again (ChoicePrompt.jsx).
+    if (state === "choice-required") return { icon: "download", label: "downloads.action.choose", onPress: () => askAbout(id) };
     return { icon: "chevronRight", label: "downloads.action.gamePage", onPress: openGame, page: true };
   }
   // The row's three buttons, by the key the D-pad moves to. A row outside the catalog, or one whose
@@ -119,7 +122,7 @@ import { Text, View } from '@ps5-react/core';
     const problem = job2.error && explainError(job2.error, Boolean(release.parts));
     // The files' own title id differs from the game chosen: said before anything else but an error.
     const mismatch = job2.titleMismatch ? t2("downloads.titleMismatch", { found: job2.titleMismatch, expected: job2.titleId }) : "";
-    const note = problem ? problem.action ? t2("downloads.problem", { title: problem.title, action: problem.action }) : problem.title : mismatch || (state === "downloaded" ? job2.message || t2("downloads.installHint") : state === "extracted" || job2.streamed ? job2.message || "" : "");
+    const note = problem ? problem.action ? t2("downloads.problem", { title: problem.title, action: problem.action }) : problem.title : mismatch || (state === "downloaded" ? job2.message || t2("downloads.installHint") : state === "extracted" || state === "file-downloaded" || job2.streamed ? job2.message || "" : "");
     const cdn = isOverdriveCdn(release.provider);
     return /* @__PURE__ */ (0, jsxs)(View, { style: cdn ? { position: "relative", borderRadius: 18, backgroundColor: "#17171a" } : { overflow: "hidden", borderRadius: 18, borderWidth: 2, borderColor: "#2a2a2f", backgroundColor: "#17171a" }, children: [
       cdn ? /* @__PURE__ */ (0, jsx)(CdnAura, { radius: 12, width: 904 }) : null,

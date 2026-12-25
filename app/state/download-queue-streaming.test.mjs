@@ -254,7 +254,7 @@ test("a refused link with a query has the host's own answer beside it", async ()
   assert.equal(fixture.installs[3].path, '/data/downloads/files/game.pkg');
   assert.ok(lines.some(line => line.includes('the host answers 206 to a one-byte range')), lines.join('\n'));
   assert.ok(lines.some(line => line.includes('its query names b, a')), lines.join('\n'));
-  assert.ok(lines.some(line => line.includes('offered it again through Overdrive to the console: http://192.168.1.20:41000/')), lines.join('\n'));
+  assert.ok(lines.some(line => line.includes('offered it again through Nightcrate to the console: http://192.168.1.20:41000/')), lines.join('\n'));
 });
 
 // Closed and opened again, the app serves the same URL on the same token and port, so the console's

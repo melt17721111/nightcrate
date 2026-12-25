@@ -8,7 +8,8 @@
 // 64 raw bytes, so HTTPS vouches for the lists here.
 //
 // An app becomes an entry shaped like a catalog game, so its page, card, download and install are the
-// game's own; its id is "hb-" and the catalog's id, apart from any game's title id.
+// game's own; its id is "hb-" and the catalog's id, apart from any game's title id. The databases the
+// user added by their link (databases.js) list theirs here too, first, with ids of their own ("db-").
 
 import { useEffect, useState } from 'react';
 import { t } from '../i18n/core.js';
@@ -16,6 +17,7 @@ import { isRecord, readJSON } from './read-json.js';
 import { FileSystem, Http } from '@ps5-react/core';
 import { stateDir } from './state-dir.js';
 import { hiddenHomebrew } from './homebrew-visibility.js';
+import { databaseApps, databaseList, getDatabaseApp, isDatabaseId, refreshDatabases, subscribeDatabases } from './databases.js';
 
   var API = "https://prosperostore.net/api/v1";
   var DIR = stateDir();
@@ -129,11 +131,19 @@ import { hiddenHomebrew } from './homebrew-visibility.js';
   var byId = /* @__PURE__ */ new Map();
   var status = "idle";
   var listeners = /* @__PURE__ */ new Set();
-  var notify = () => listeners.forEach((listener) => listener());
+  // The user's databases first, then the community catalog; made again when either changes.
+  var merged = null;
+  var all = () => merged ?? (merged = [...databaseApps(), ...apps]);
+  var notify = () => {
+    merged = null;
+    listeners.forEach((listener) => listener());
+  };
+  subscribeDatabases(notify);
   function adopt(index) {
     const seen = /* @__PURE__ */ new Set();
     const list = (Array.isArray(index?.apps) ? index.apps : []).map(toEntry).filter((entry2) => entry2 && !seen.has(entry2.id) && seen.add(entry2.id));
     apps = list.sort(byRelease);
+    merged = null;
     byId = new Map(apps.map((entry2) => [entry2.id, entry2]));
     for (const id of details.keys()) if (!byId.has(id)) details.delete(id);
     return apps.length;
@@ -181,6 +191,8 @@ import { hiddenHomebrew } from './homebrew-visibility.js';
   // An app's own file: its description, release notes, download and SHA-256. Checked against the list
   // (same title id, an installable format, a GitHub release file), else the page offers no download.
   function loadDetails(entry2) {
+    // A database's app has all it needs already.
+    if (entry2.homebrew?.database) return Promise.resolve(entry2);
     if (hiddenHomebrew(entry2)) return Promise.reject(new Error("Homebrew app unavailable"));
     if (details.has(entry2.id)) return Promise.resolve(entry2);
     if (loading.has(entry2.id)) return loading.get(entry2.id);
@@ -206,14 +218,14 @@ import { hiddenHomebrew } from './homebrew-visibility.js';
     loading.set(entry2.id, pending);
     return pending;
   }
-  var detailsOf = (entry2) => details.get(entry2.id) ?? null;
-  var isHomebrewId = (id) => typeof id === "string" && id.startsWith(PREFIX);
-  var getHomebrew = (id) => byId.get(id);
-  var homebrewApps = () => apps;
+  var detailsOf = (entry2) => details.get(entry2.id) ?? (entry2.homebrew?.database ? entry2.homebrew : null);
+  var isHomebrewId = (id) => typeof id === "string" && (id.startsWith(PREFIX) || isDatabaseId(id));
+  var getHomebrew = (id) => byId.get(id) ?? getDatabaseApp(id);
+  var homebrewApps = () => all();
   // Other homebrew only, never a catalog game: the same category first, then the same kind.
   function relatedHomebrew(entry2, limit = 6) {
     const score = (other) => (other.homebrew.category === entry2.homebrew.category ? 2 : 0) + (other.homebrew.kind === entry2.homebrew.kind ? 1 : 0);
-    return apps.filter((other) => other.id !== entry2.id).map((other, index) => ({ other, index, score: score(other) })).sort((a, b) => b.score - a.score || a.index - b.index).slice(0, limit).map(({ other }) => other);
+    return all().filter((other) => other.id !== entry2.id).map((other, index) => ({ other, index, score: score(other) })).sort((a, b) => b.score - a.score || a.index - b.index).slice(0, limit).map(({ other }) => other);
   }
   function useHomebrew() {
     const [, setVersion] = (0, useState)(0);
@@ -221,9 +233,10 @@ import { hiddenHomebrew } from './homebrew-visibility.js';
       const listener = () => setVersion((count) => count + 1);
       listeners.add(listener);
       void refresh();
+      void refreshDatabases();
       return () => listeners.delete(listener);
     }, []);
-    return { apps, status };
+    return { apps: all(), status, databases: databaseList() };
   }
 
 export { KINDS, detailsOf, getHomebrew, homebrewApps, isHomebrewId, loadDetails, refresh, relatedHomebrew, useHomebrew };

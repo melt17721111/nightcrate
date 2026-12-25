@@ -30,7 +30,7 @@ import { Text, View } from '@ps5-react/core';
     const app = game.homebrew;
     const rows = app ? [
       [label("game.facts.platform"), platform],
-      [label("game.facts.titleId"), game.titleId],
+      [label("game.facts.titleId"), game.titleId || "\u2014"],
       [label("game.facts.developer"), game.developer || "\u2014"],
       [label("game.facts.version"), detailsOf(game)?.version || app.version || "\u2014"],
       [label("game.facts.releaseDate"), formatDate3(game.releaseDate)],

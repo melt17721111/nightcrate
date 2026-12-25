@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { fractionOf } from '../downloads/useQueue.js';
+import { askAbout } from '../downloads/ChoicePrompt.jsx';
 import { BUSY } from '../state/download-queue.js';
 import { downloadQueue } from '../state/downloads.js';
 import { sameRelease } from '../state/release-sets.js';
@@ -45,6 +46,7 @@ import { sameRelease } from '../state/release-sets.js';
           }
         } else if (BUSY.includes(job2.state) && job2.state !== "pausing" && job2.state !== "installing") queue.pause(job2.id);
         else if (job2.state === "installer-required") queue.install(job2.id);
+        else if (job2.state === "choice-required") askAbout(job2.id);
         else if (job2.state === "paused" || job2.state === "failed") {
           started.current = true;
           queue.resume(job2.id);

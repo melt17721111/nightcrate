@@ -73,6 +73,7 @@ import { preferredRelease } from '../game/sources.js';
       resume: (id) => update(id, { state: "downloading", error: "" }),
       restart: (id) => update(id, { state: "downloading", written: 0, received: 0, error: "" }),
       register: (id) => update(id, { message: "Install requested. Close Nightcrate to finish: ShadowMount installs once no game is open." }),
+      decide: (id, choice) => update(id, choice === "keep" ? { state: "file-downloaded", message: "Kept." } : { state: "installed", message: "" }),
       remove: (id) => {
         jobs = jobs.filter((item) => item.id !== id);
         emit2();

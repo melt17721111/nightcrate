@@ -105,7 +105,7 @@ export function createServiceQueue(control) {
     void send('enqueue',[{id:game.id,title:game.title,...(game.homebrew?{homebrew:true}:{})},release,root,options]).catch(error=>{if(error.message!==control.error)Notifications.show('Nightcrate',error.message);});
     return game.id+'/'+release.id;
   };
-  for(const name of ['pause','resume','cancel','install','register','restart','remove','deleteFromDisk','openBrowser','confirmCapturedFile',
+  for(const name of ['pause','resume','cancel','install','register','decide','restart','remove','deleteFromDisk','openBrowser','confirmCapturedFile',
     'cancelBrowserCapture','continueWithURL','syncInstalls','packageInstalled','yieldArchives']) {
     queue[name]=(...values)=>{
       const task=send(name,values);

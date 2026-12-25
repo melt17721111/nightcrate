@@ -1,0 +1,32 @@
+{
+  "_help": [
+    "A Nightcrate homebrew database (README: Your own homebrew database). Host this file anywhere the console can reach,",
+    "like a GitHub repository (use the file's Raw link), then on the Homebrew page press Add database and paste its link.",
+    "Only an app's title and a download's url are needed. Replace these two examples with your own apps."
+  ],
+  "name": "My homebrew",
+  "apps": [
+    {
+      "id": "example-tool",
+      "title": "Example Tool",
+      "version": "1.0",
+      "kind": "tool",
+      "developer": "you",
+      "summary": "A zip of an app folder: Install unzips it and moves the app to homebrew/.",
+      "about": ["Write what the app does here.", "Each string is a paragraph on its page."],
+      "releaseDate": "2026-12-25",
+      "downloads": [
+        { "url": "https://archive.org/download/your-item/example-tool.zip", "after": "install" }
+      ]
+    },
+    {
+      "id": "example-payload",
+      "title": "Example Payload",
+      "kind": "app",
+      "summary": "A payload kept as it is, in a folder of its own on the drive.",
+      "downloads": [
+        { "url": "https://archive.org/download/your-item/example-payload.elf", "folder": "payloads" }
+      ]
+    }
+  ]
+}

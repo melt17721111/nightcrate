@@ -88,7 +88,7 @@ async function local(request) {
   if(request.method==='files.moveToUsb')return packageMover.start({path:a.path,root:a.root});
   if(request.method==='files.cancelMove'){packageMover.cancel(a.id);return {ok:true};}
   // TV requests use the full existing queue contract, never this broader path on the relay.
-  const localMethods=['enqueue','pause','resume','cancel','install','register','restart','remove','deleteFromDisk','openBrowser',
+  const localMethods=['enqueue','pause','resume','cancel','install','register','decide','restart','remove','deleteFromDisk','openBrowser',
     'confirmCapturedFile','cancelBrowserCapture','continueWithURL','syncInstalls','packageInstalled','yieldArchives'];
   if(request.method.startsWith('queue.')&&localMethods.includes(request.method.slice(6))) {
     return await queue[request.method.slice(6)](...a.values);

@@ -84,13 +84,14 @@ import { STORE_FOLDER, extractedFolder, filesFolder } from './store-folder.js';
   //   keep     the file stays as it downloaded: nothing is unzipped or installed
   //   unzip    an archive unzips into the folder, and nothing in it is installed
   //   install  as the catalog's downloads: a package installs, an archive unzips and its packages install
+  //   ask      Nightcrate asks once the file is down (download-queue.js decide): until then it waits as a kept one
   // A game image installs only from the drive's homebrew folder, where ShadowMount looks for it, so
   // one to install keeps that plan. A release with no folder, or one outside its drive, keeps it too.
   function inFolder(planned, release, root2) {
     const folder = release?.saveTo;
     if (typeof folder !== "string" || !folder.startsWith(`${root2}/`) && folder !== root2) return planned;
     if (folder.split("/").slice(1).some(badPart)) return planned;
-    const after = AFTER.includes(release.after) ? release.after : "install";
+    const after = release.after === "ask" ? "keep" : AFTER.includes(release.after) ? release.after : "install";
     if (planned.nextAction === "shadowmount" && after === "install") return planned;
     const name = planned.destination.slice(planned.directory.length + 1);
     const nextAction = after === "keep" || after === "unzip" && planned.nextAction !== "extraction-required" ? "downloaded" : planned.nextAction;

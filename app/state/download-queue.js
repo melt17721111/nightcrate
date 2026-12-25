@@ -14,6 +14,7 @@ import { backgroundConnections, downloadConnections, freshRangeBytes } from './d
 import { BrowserRequired, archiveRefusal, cancellation, createSourceResolver, sourceKind, webURL } from './download-sources.js';
 import { LINK_PREFIX, captureAnchor, linkForLog, otherSourceLink, validateCapturedLink } from './browser-links.js';
 import { readJSON } from './read-json.js';
+import { AFTER, kindOf } from './link-folder.js';
 import { finishedHeaders, inspectHeaders, optionalHeaders } from './archive-headers.js';
 import { mountedImages, shadowRequest, within2 } from './shadowmount.js';
 import { MARGIN2, spaceShortfall, stillNeeded } from './space.js';
@@ -24,7 +25,8 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
 
   var ACTIVE = ["resolving", "connecting", "downloading", "verifying", "extracting", "installing", "pausing"];
   var BUSY = ["queued", ...ACTIVE];
-  var COMPLETE = ["downloaded", "file-downloaded", "installer-required", "installed", "extraction-required", "extracted"];
+  // "choice-required": down, and waiting for the user to say whether it installs or stays (decide).
+  var COMPLETE = ["downloaded", "file-downloaded", "installer-required", "installed", "extraction-required", "extracted", "choice-required"];
   /** The service log gets one speed line per download this often, so a slow transfer can be diagnosed from a submitted log. */
   var THROUGHPUT_LOG_MS = 30e3;
   function throughputLine(job, progress) {
@@ -158,6 +160,8 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
     // The folder on each drive this queue works in: sets, extractions and the drive's id. The app
     // names its own ("Nightcrate", link-folder.js), so another store's downloads are never touched.
     storeFolder = "downloads",
+    // Nightcrate asks what to do with each file once it is down (decide) instead of installing it.
+    askAfter = false,
     streamWatchMs = 30000,
     wait = (ms) => new Promise((resolve2) => setTimeout(resolve2, ms))
   }) {
@@ -241,6 +245,8 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
       save();
       emit2();
     };
+    // Nightcrate's files folder on a drive: where a download waits for the user's choice (decide).
+    const filesAt = (root2) => `${String(root2).replace(/\/+$/, "")}/${storeFolder}/files`;
     // The packages served to the console's own download (see streamed). Each job keeps its link's token
     // and port, so a later session serves the same URL again and the console's queue, which retries
     // it, reconnects without a second install. What the console has fetched shows on the row; once it
@@ -902,6 +908,8 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
       const options = job2.options;
       const format = String(job2.release.format || "binary").toLowerCase();
       if (!canInstall() || job2.streamTried || job2.written || job2.output || !STREAMABLE.includes(format) || !options?.url || options.pieces) return false;
+      // The console's own Downloads would install it at once: the user is asked first (decide).
+      if (job2.release.after === "ask") return false;
       // A part file means this job already began downloading here: the console would start from zero.
       if (fs.exists(`${job2.downloadDestination}.part`)) {
         console.log(`[download-queue] ${job2.id}: not streamed, it already has a part file here`);
@@ -997,6 +1005,17 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
           await install(job2);
         } finally {
           active2 = null;
+          pump();
+        }
+        return;
+      }
+      if (job2.decided) {
+        try {
+          await settleChoice(job2);
+        } finally {
+          if (job2.state === "pausing") job2.state = "paused";
+          active2 = null;
+          change();
           pump();
         }
         return;
@@ -1119,16 +1138,11 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
           emit2();
         });
         await task.done;
-        // A "binary" source is what its headers say it is: those it must have (finishedHeaders). A
-        // link the user chose to keep as it is stays so, whatever its headers say (link-folder.js).
-        if (job2.artifact.nextAction === "downloaded" && job2.release.after !== "keep") route(job2, archives?.inspect && await (job2.release.format === "binary" ? finishedHeaders : optionalHeaders)(archives, [job2.downloadDestination], "downloaded"));
-        job2.state = job2.artifact.nextAction === "shadowmount" ? "downloaded" : job2.artifact.nextAction === "downloaded" ? "file-downloaded" : job2.artifact.nextAction;
         job2.written = job2.total || job2.written;
         job2.bytesPerSecond = 0;
-        if ((job2.artifact.nextAction === "extraction-required" || job2.output) && archives) await extract(job2, [job2.downloadDestination]);
         delete job2.reresolved;
-        notifications.show(t("downloads.notice.complete"), job2.title);
-        if (job2.state === "installer-required" && canInstall()) await install(job2);
+        if (job2.release.after === "ask") await waitForChoice(job2);
+        else await settle(job2);
       } catch (error2) {
         console.log("[download-queue] transfer stopped:", error2.message);
         // Stopped by stallWatch: it starts over at once, as Pause and Resume would.
@@ -1216,6 +1230,89 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
           task.cancel();
         }
       }, (error2) => console.log(`[download-queue] header check failed: ${error2.message}`)).finally(() => checking.delete(job2));
+    }
+    // What follows a download: a file of no known format goes by its headers (those a "binary" source
+    // must have: finishedHeaders), then an archive unzips, a package installs and an image waits for
+    // ShadowMount. A file the user chose to keep as it is stays so, whatever its headers say.
+    async function settle(job2) {
+      if (job2.artifact.nextAction === "downloaded" && job2.release.after !== "keep") route(job2, archives?.inspect && await (job2.release.format === "binary" ? finishedHeaders : optionalHeaders)(archives, [job2.downloadDestination], "downloaded"));
+      job2.state = job2.artifact.nextAction === "shadowmount" ? "downloaded" : job2.artifact.nextAction === "downloaded" ? "file-downloaded" : job2.artifact.nextAction;
+      if ((job2.artifact.nextAction === "extraction-required" || job2.output) && archives) await extract(job2, [job2.downloadDestination]);
+      notifications.show(t("downloads.notice.complete"), job2.title);
+      if (job2.state === "installer-required" && canInstall()) await install(job2);
+    }
+    // What the user can do with a downloaded file, by what it is: its headers say, else its name.
+    // A package or an image installs; an archive unzips, and what it holds installs, or it only
+    // unzips; anything can stay as it is. A file nothing installs is only ever kept.
+    function offered(job2) {
+      const kind = kindOf(job2.inspected || job2.release.format);
+      if (kind === "archive") return ["install", "unzip", "keep"];
+      if (kind === "package" || kind === "image") return ["install", "keep"];
+      return ["keep"];
+    }
+    const folderOf = (job2) => String(job2.downloadDestination || job2.artifact.destination).replace(/\/[^/]*$/, "");
+    function keep(job2) {
+      job2.release.after = "keep";
+      job2.artifact = { ...job2.artifact, nextAction: "downloaded" };
+      job2.state = "file-downloaded";
+      job2.message = t("downloads.keptIn", { folder: `${folderOf(job2)}/` });
+    }
+    // A finished file with something to decide waits for decide, in the folder it downloaded to;
+    // the choice the catalog or the picker suggested is offered first.
+    async function waitForChoice(job2) {
+      const found = archives?.inspect ? await optionalHeaders(archives, [job2.downloadDestination], "downloaded") : null;
+      if (found?.refusal) throw new Error(found.refusal);
+      if (found?.kind) job2.inspected = found.kind;
+      if (found?.title) noteTitle(job2, found.title);
+      job2.choices = offered(job2);
+      if (job2.choices.length === 1) {
+        keep(job2);
+        notifications.show(t("downloads.notice.complete"), job2.title);
+        return;
+      }
+      job2.state = "choice-required";
+      notifications.show(t("downloads.notice.choose"), job2.title);
+    }
+    // The user's choice for a downloaded file (decide), carried out as a download planned that way from
+    // the start would have been: an image moves to the drive's homebrew folder, where ShadowMount is
+    // asked to scan it, an archive unzips and a package installs. When that fails the file is where it
+    // waited, and the question is asked again with what went wrong.
+    async function settleChoice(job2) {
+      delete job2.decided;
+      job2.error = "";
+      const before = job2.artifact;
+      try {
+        const plan = formats.artifact(job2.release, job2.root);
+        if (plan.destination !== job2.downloadDestination) {
+          if (fs.exists(plan.destination)) throw new Error(`${plan.destination} already exists. Keep this file, or delete that one first.`);
+          fs.mkdir(plan.directory, { recursive: true });
+          job2.routing = plan;
+          finishRouting(job2);
+        } else job2.artifact = { ...plan };
+        await settle(job2);
+        if (job2.state === "downloaded" && platform === "ps5") await rescan(job2);
+      } catch (error2) {
+        if (job2.state === "pausing" || job2.cancelling) return;
+        console.log(`[download-queue] ${job2.id}: the choice was not carried out: ${error2.message}`);
+        if (job2.downloadDestination === before.destination) job2.artifact = before;
+        job2.release.after = "ask";
+        job2.state = "choice-required";
+        job2.error = error2.message;
+      }
+    }
+    // ShadowMount scans for a new image now rather than at its next automatic scan.
+    async function rescan(job2) {
+      try {
+        if (await markInstalled([job2]).catch(() => false)) return;
+        const version2 = await shadowRequest2("version");
+        if (!version2.capabilities?.includes("rescan")) throw new Error("This ShadowMount version has no rescan API. Use its automatic scan.");
+        await shadowRequest2("scan", { reset_attempts: false });
+        job2.message = t("downloads.installRequested");
+        job2.error = "";
+      } catch (error2) {
+        job2.error = error2.message;
+      }
+      change();
     }
     // `found`: the finished file's headers, or nothing without the archives module.
     function route(job2, found) {
@@ -1385,7 +1482,9 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
       storageIdentity(job2);
       // A link saved to a folder the user picked unzips there, into a folder of its own that was not
       // already there (a "-2" and so on after its name), so deleting the download never takes theirs.
-      const directory2 = job2.release.saveTo || `${job2.root}/${storeFolder}/extracted`;
+      // One that waited in Nightcrate's files folder unzips in its extracted folder instead.
+      const picked = job2.release.saveTo && job2.release.saveTo !== filesAt(job2.root) ? job2.release.saveTo : "";
+      const directory2 = picked || `${job2.root}/${storeFolder}/extracted`;
       fs.mkdir(directory2, { recursive: true });
       if (!job2.output) {
         // In a folder the user picked, "tool.zip" unzips to "tool/", not to a folder named like the archive.
@@ -2354,6 +2453,11 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
         // A catalog download that names a folder of its own (my-apps.json "folder", relative to the
         // drive) is saved there on the drive picked, as a link saved to a picked folder is (link-folder.js).
         if (typeof release.folder === "string" && release.folder && !release.saveTo) release = { ...release, saveTo: `${root2}/${release.folder}` };
+        // Asked about once it is down (decide), a file waits where a kept one stays: in the folder picked,
+        // else in Nightcrate's files folder. What the catalog or the picker meant to do with it is only
+        // offered first. A PKG sent to the console's own Downloads installs there, and a set of parts
+        // unzips as it always did.
+        if (askAfter && !release.parts && streamMode !== "console") release = { ...release, saveTo: release.saveTo || filesAt(root2), after: "ask", ...AFTER.includes(release.after) ? { suggested: release.after } : {} };
         const id = `${game.id}/${release.id}`;
         const existing = jobs.find((job2) => job2.id === id);
         if (existing) return existing.id;
@@ -2599,17 +2703,24 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
       async register(id) {
         const job2 = find(id);
         if (job2.artifact.nextAction !== "shadowmount" || !COMPLETE.includes(job2.state)) return;
-        try {
-          if (await markInstalled([job2]).catch(() => false)) return;
-          const version2 = await shadowRequest2("version");
-          if (!version2.capabilities?.includes("rescan")) throw new Error("This ShadowMount version has no rescan API. Use its automatic scan.");
-          await shadowRequest2("scan", { reset_attempts: false });
-          job2.message = t("downloads.installRequested");
-          job2.error = "";
-        } catch (error2) {
-          job2.error = error2.message;
+        await rescan(job2);
+      },
+      /** What to do with a file that finished downloading (state "choice-required"): "install", "unzip" (an archive only) or "keep". */
+      decide(id, choice) {
+        const job2 = find(id);
+        if (job2.state !== "choice-required") return;
+        if (!(job2.choices ?? offered(job2)).includes(choice)) throw refusal("That can't be done with this file.");
+        job2.error = "";
+        if (choice === "keep") {
+          keep(job2);
+          change();
+          return;
         }
+        job2.release.after = choice;
+        job2.decided = true;
+        job2.state = "queued";
         change();
+        pump();
       }
     };
   }
