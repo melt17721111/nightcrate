@@ -13,7 +13,9 @@ import { linkId } from './link-download.js';
   var FILE = `${DIR}/databases.json`;
   var PREFIX = "db-";
   var MAX_DATABASES = 16;
-  var MAX_BYTES = 8 * 1024 * 1024;
+  // The most of a response the console's network.request reads (ps5-react native/shared/network_api.cpp):
+  // a request asking for more is refused before anything is sent.
+  var MAX_BYTES = 4 * 1024 * 1024;
 
   var usable = (item) => isRecord(item) && typeof item.key === "string" && typeof item.url === "string" && typeof item.name === "string" && Array.isArray(item.apps);
   var saved = readJSON(FileSystem, FILE, null, (value) => isRecord(value) && Array.isArray(value.databases), (message) => console.log(`[databases] ${message}`));
@@ -78,7 +80,13 @@ import { linkId } from './link-download.js';
   }
 
   async function getJSON(url) {
-    const response = await Http.request(url, { headers: { Accept: "application/json", "User-Agent": "Nightcrate" }, maxBytes: MAX_BYTES });
+    let response;
+    try {
+      response = await Http.request(url, { headers: { Accept: "application/json", "User-Agent": "Nightcrate" }, maxBytes: MAX_BYTES });
+    } catch (error2) {
+      if (/exceeds maxBytes/i.test(String(error2?.message))) throw new Error("This list is over 4 MB, the most the console reads at once. Split it into smaller databases or archive.org items.");
+      throw error2;
+    }
     if (!response.ok) throw new Error(`The link answered HTTP ${response.status}. Check that it opens in a browser.`);
     try {
       return await response.json();
