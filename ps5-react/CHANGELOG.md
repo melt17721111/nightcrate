@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - Nightcrate 1.1.0
+
+- Browser capture: the anchor `archive.org` returns the file a user presses on archive.org,
+  an address on one of its file servers, and never one of its pages
+  ([NATIVE-API.md](docs/NATIVE-API.md#browser-download-capture-abi-v7)). Other anchors are
+  unchanged. Host tests only; capture on a PS5 has not been verified yet.
+- The capture's C tests (`tools/test_browser_capture.py`) run in Nightcrate's app-tests job.
+
 ## 1.1.7
 
 - Build with PS5 payload SDK at dfcd88c5 (after v0.50). The previous v0.42 payloads had no kernel

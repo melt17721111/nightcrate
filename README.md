@@ -21,10 +21,16 @@ Overdrive without touching it (see [Next to Overdrive](#next-to-overdrive)).
   JSON file (see [Your own homebrew database](#your-own-homebrew-database)), or upload your files to
   an archive.org item, then paste its link. Its apps fill the **Homebrew** page, each with its own
   page and download, and you pick which ones to get. It is read again at every launch.
-- **Add a link from anywhere.** Press **+** at the top of the screen, paste or type a file's link
-  (an archive.org download link, a GitHub release asset, any direct link), pick its folder, and it
-  downloads. A database's link (a `.json` file or an archive.org item) adds its apps instead.
-- **Nothing installs until you say so.** Once a file is down, Nightcrate asks what to do with it:
+- **Pick a file on archive.org.** Press **+** at the top of the screen and archive.org opens in
+  the PS5's browser. Find your file and press its download link: Nightcrate catches the link by
+  itself, the way Overdrive catches an AkiraBox file, and you come back to Nightcrate.
+- **Or paste a link.** The same box, and **Links and accounts** on the Downloads page, take any
+  direct link (an archive.org download link, a GitHub release asset). A database's link (a `.json`
+  file or an archive.org item) adds its apps instead.
+- **A package from a link installs at once,** as in Overdrive: a `.pkg` or `.fpkg` downloads and
+  installs with no questions. Any other file asks for its folder (the picker opens in
+  `Nightcrate/files`, so one press of **Save here** is enough), and once it is down, what to do
+  with it:
   - **Install**: a `.pkg` installs, and a game image moves to `homebrew/` for ShadowMount+.
   - **Unzip and install**: a zip, 7z or rar unzips. Its packages (`.pkg`, `.fpkg`) install, its
     game images go to `homebrew/`, and anything else (an `.iso`, say) stays in the folder it
@@ -33,9 +39,12 @@ Overdrive without touching it (see [Next to Overdrive](#next-to-overdrive)).
   - **Keep in folder**: the file stays where it downloaded, as it is.
   - **Later**: the question waits on the Downloads page.
 
-  A file nothing installs (a payload, a save) is simply kept.
-- **Archive.org sign-in.** On the Downloads page, **Links and accounts** signs in to your
-  Archive.org account, for files that need a signed-in account to download.
+  A file nothing installs (a payload, a save) is simply kept. Downloads from your own catalog or
+  database ask about packages too.
+- **Archive.org sign-in.** Most archive.org files need no account. For one that does, Nightcrate
+  asks for your archive.org email and password once, when you pick it; **Links and accounts** on
+  the Downloads page keeps them. Signing in inside the PS5's browser is not enough on its own:
+  Nightcrate never reads the browser's cookies.
 - **Downloads pick up where they stopped,** on the internal storage or a USB drive.
 
 ## Install in four steps
@@ -69,7 +78,8 @@ Everything Nightcrate downloads is in its own folder on the drive you pick in Se
 
 | Folder | What is in it |
 | --- | --- |
-| `Nightcrate/files/` | Every download, until you choose what to do with it, and what you keep. The easy place to find files, over FTP or in a file manager |
+| `Nightcrate/files/` | Every download that is not a package from a link, until you choose what to do with it, and what you keep. The easy place to find files, over FTP or in a file manager |
+| `Nightcrate/packages/` | A package from a link, when it downloads here rather than in the PS5's own Downloads, and installs from here |
 | `Nightcrate/extracted/` | What each zip, 7z or rar from `Nightcrate/files` unzipped to, a folder per archive. Its packages are installed from there and its game images moved to `homebrew/`; anything else stays |
 | `homebrew/` | Game images (`.exfat`, `.ffpkg`) you chose to install, where ShadowMount+ looks for them |
 

@@ -98,3 +98,11 @@ test('queueing a link calls the queue it is given, on the drive it is given', ()
   assert.equal(seen[0].release.link, true);
   assert.deepEqual(linkGame('x').releases, []);
 });
+
+test("the queue's options go along with the link", () => {
+  const seen = [];
+  const queue = {enqueue(game, release, root, options) { seen.push(options); return 'id'; }};
+  addLink(queue, {url: 'https://host/x/game.pkg', root: '/data'}, {ask: false});
+  addLink(queue, {url: 'https://host/x/other.zip', root: '/data'});
+  assert.deepEqual(seen, [{ask: false}, undefined]);
+});

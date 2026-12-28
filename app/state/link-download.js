@@ -159,10 +159,11 @@ import { AFTER } from './link-folder.js';
     };
   }
 
-  /** Queues a pasted link (or a file a service prepared) on the drive the user chose, in the folder they picked when there is one. */
-  function addLink(queue, { url, filename, headers, sizeBytes, title, root, folder, after } = {}) {
+  /** Queues a pasted link (or a file a service prepared) on the drive the user chose, in the folder
+   * they picked when there is one. `options` go to the queue as they are ({ ask: false }). */
+  function addLink(queue, { url, filename, headers, sizeBytes, title, root, folder, after } = {}, options) {
     const release = linkRelease({ url, filename, headers, sizeBytes, title, folder, after });
-    return queue.enqueue(linkGame(title || release.title), release, root);
+    return queue.enqueue(linkGame(title || release.title), release, root, options);
   }
 
 export { addLink, base32Hex, fileName, fileNameOf, formatOf, isItemPage, linkGame, linkId, linkInput, linkRelease, magnetInfo };

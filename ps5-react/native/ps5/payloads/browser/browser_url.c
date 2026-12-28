@@ -187,6 +187,47 @@ static bool host_page(const char *host, size_t length, const char *path) {
   }
   return false;
 }
+/* Archive.org, opened so the user can pick a file there: the app names the site in place of a
+ * game's title id, which never holds a dot. Its pages link files as archive.org/download/<item>/
+ * <file>, and a press redirects to the server that holds the file, /<disk>/items/<item>/<path> on a
+ * subdomain. No page carries that address, so it appears only with a press. */
+#define ARCHIVE_ORG "archive.org"
+/* What the site's pages show, play or read from those servers by themselves, or the browser opens. */
+static const char *const archive_page_files[] = {
+  "jpg", "jpeg", "png", "gif", "webp", "avif", "svg", "ico", "bmp", "tif", "tiff", "jp2",
+  "mp3", "m3u", "m3u8", "ogg", "oga", "opus", "flac", "wav", "m4a", "aac",
+  "mp4", "m4v", "webm", "ogv", "mov", "vtt", "srt",
+  "txt", "htm", "html", "php", "css", "js", "mjs", "json", "map", "xml", "csv", "wasm",
+  "pdf", "epub", "djvu", "torrent", "sqlite", "woff", "woff2", "ttf", "otf", "eot"};
+static bool archive_file(const char *host, size_t length, const char *path) {
+  if (!host_under(host, length, ARCHIVE_ORG)) return false;
+  const char *item = path + 1;
+  size_t disk = 0;
+  while (item[disk] >= '0' && item[disk] <= '9') disk++;
+  if (!disk || strncmp(item + disk, "/items/", 7)) return false;
+  item += disk + 7;
+  const char *const query = strchr(item, '?');
+  const char *const end = query ? query : item + strlen(item);
+  const char *name = memchr(item, '/', (size_t)(end - item));
+  if (!name || name == item) return false;
+  for (const char *at = ++name; at < end; at++)
+    if (*at == '/') name = at + 1;
+  const char *extension = NULL;
+  for (const char *at = name; at < end; at++)
+    if (*at == '.') extension = at + 1;
+  if (!extension || extension == name + 1) return false;
+  const size_t size = (size_t)(end - extension);
+  if (!size || size > 8) return false;
+  for (size_t i = 0; i < size; i++)
+    if (!token((unsigned char)extension[i])) return false;
+  for (size_t i = 0; i < sizeof archive_page_files / sizeof *archive_page_files; i++) {
+    const char *known = archive_page_files[i];
+    size_t j = 0;
+    while (j < size && folded((unsigned char)extension[j]) == (unsigned char)known[j]) j++;
+    if (j == size && !known[j]) return false;
+  }
+  return true;
+}
 // Anchor mode: the app names the game's title id and the payload accepts the file link that
 // carries it, or, on a known host, a file link that names its archive freely (keeping the id
 // nowhere). The name is read from the URL's own last path segment: an advertisement that hides
@@ -200,6 +241,7 @@ int browser_capture_anchor_url(const char *anchor, const char *url) {
   if (!slash || slash == host) return false;
   const size_t length = (size_t)(slash - host);
   if (length > 256 || !memchr(host, '.', length) || strchr(url, '#')) return false;
+  if (!strcmp(anchor, ARCHIVE_ORG)) return archive_file(host, length, slash) ? BROWSER_CAPTURE_UNBOUND : 0;
   if (opaque_file_route(host, length, slash)) return BROWSER_CAPTURE_UNBOUND;
   if (host_page(host, length, slash) || !browser_capture_file_token(url)) return false;
   /* The file's own name: the path's last segment, without the query. An advertisement that keeps

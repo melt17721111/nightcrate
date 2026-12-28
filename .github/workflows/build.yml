@@ -136,3 +136,9 @@ jobs:
 
       - name: Run the app's tests
         run: python3 tools/test_app.py
+
+      # The browser capture's link rules, the payload's own C code, on in-memory fixtures:
+      # archive.org's file servers for the + button, and every game host as before.
+      - name: Run the browser capture's tests
+        if: success() || failure()
+        run: python3 ps5-react/tools/test_browser_capture.py

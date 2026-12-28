@@ -54,3 +54,11 @@ Vikingfile page and download capture also recognize `vik1ngf1le.online`, verifie
 through a redirect from `vikingfile.com` on 2026-11-26. The existing routes remain
 supported; file pages are excluded from download matches and lookalike domains
 remain rejected.
+
+Nightcrate adds the `archive.org` anchor (`archive_file` in `browser_url.c`, its own code,
+not from Orbit Store): the address of a file on one of archive.org's servers,
+`/<n>/items/<item>/<path>` on a subdomain, which a press of a file's download link
+redirects to (observed 2026-12-27: `archive.org/download/<item>/<file>` answers 302 to
+`dn<n>.ca.archive.org/0/items/<item>/<file>`). Files the site's pages load by themselves
+(pictures, media, captions, text, scripts, fonts, metadata) are passed over. The rule
+applies to that anchor alone, so a game's capture is unchanged.

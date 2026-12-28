@@ -2449,7 +2449,9 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
       },
       // `streamMode`: "console" hands a PKG to the PS5's own Downloads, "here" keeps it in Overdrive;
       // none tries the console first, as before the question existed.
-      enqueue(game, release, root2, { streamMode, reinstall = false } = {}) {
+      // `ask: false` skips the question once it is down: a package from a link installs at once, as
+      // in Overdrive (link-adder.jsx).
+      enqueue(game, release, root2, { streamMode, reinstall = false, ask = true } = {}) {
         // A catalog download that names a folder of its own (my-apps.json "folder", relative to the
         // drive) is saved there on the drive picked, as a link saved to a picked folder is (link-folder.js).
         if (typeof release.folder === "string" && release.folder && !release.saveTo) release = { ...release, saveTo: `${root2}/${release.folder}` };
@@ -2457,7 +2459,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
         // else in Nightcrate's files folder. What the catalog or the picker meant to do with it is only
         // offered first. A PKG sent to the console's own Downloads installs there, and a set of parts
         // unzips as it always did.
-        if (askAfter && !release.parts && streamMode !== "console") release = { ...release, saveTo: release.saveTo || filesAt(root2), after: "ask", ...AFTER.includes(release.after) ? { suggested: release.after } : {} };
+        if (askAfter && ask && !release.parts && streamMode !== "console") release = { ...release, saveTo: release.saveTo || filesAt(root2), after: "ask", ...AFTER.includes(release.after) ? { suggested: release.after } : {} };
         const id = `${game.id}/${release.id}`;
         const existing = jobs.find((job2) => job2.id === id);
         if (existing) return existing.id;

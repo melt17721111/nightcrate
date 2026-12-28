@@ -290,6 +290,78 @@ int main(void) {
     assert(browser_match(&heard, (const unsigned char *)header, strlen(header)));
     assert(!strcmp(heard.url, buzz));
   }
+  // Archive.org mode: the app names "archive.org" in place of a game. Its pages link files as
+  // archive.org/download/..., and a file server's address appears only once the user presses one.
+  {
+    const char *zip = "https://dn710002.ca.archive.org/0/items/freedoom-0.13.0/freedm-0.13.0.zip";
+    const char *files[] = {
+      zip,
+      "https://ia600506.us.archive.org/16/items/my-homebrew/My%20Tool%20%28v1.2%29.pkg",
+      "https://ia800100.us.archive.org/3/items/my-homebrew/payloads/loader.elf",
+      "https://ia800100.us.archive.org/3/items/my-homebrew/backup.tar.gz",
+      "https://ia800100.us.archive.org/3/items/my-homebrew/Disc.7z.001",
+      "https://ia800100.us.archive.org/3/items/my-homebrew/Store.EXFAT?download=1"
+    };
+    for (size_t i = 0; i < sizeof files / sizeof *files; i++)
+      assert(browser_capture_anchor_url("archive.org", files[i]) == BROWSER_CAPTURE_UNBOUND);
+    const char *not_files[] = {
+      /* Pages, and the links on them. */
+      "https://archive.org/details/freedoom-0.13.0",
+      "https://archive.org/download/freedoom-0.13.0/freedm-0.13.0.zip",
+      "https://archive.org/0/items/freedoom-0.13.0/freedm-0.13.0.zip",
+      "https://web.archive.org/web/2026/https://example.com/0/items/x/a.zip",
+      /* What a page shows, plays or reads by itself, and what the browser opens. */
+      "https://ia800100.us.archive.org/3/items/my-homebrew/__ia_thumb.jpg",
+      "https://ia800100.us.archive.org/3/items/my-homebrew/cover.PNG",
+      "https://ia800100.us.archive.org/3/items/my-homebrew/trailer.mp4",
+      "https://ia800100.us.archive.org/3/items/my-homebrew/my-homebrew_files.xml",
+      "https://ia800100.us.archive.org/3/items/my-homebrew/my-homebrew_archive.torrent",
+      "https://ia800100.us.archive.org/3/items/my-homebrew/readme.txt?x=a.zip",
+      "https://ia800100.us.archive.org/BookReader/BookReaderImages.php?zip=/3/items/x/x_jp2.zip&file=x_jp2/x_1.jp2",
+      "https://ia800100.us.archive.org/view_archive.php?archive=/3/items/my-homebrew/tools.zip",
+      "https://ia800100.us.archive.org/zip_dir.php?path=/3/items/my-homebrew.zip",
+      /* No file, or no name a file could have. */
+      "https://ia800100.us.archive.org/3/items/my-homebrew/",
+      "https://ia800100.us.archive.org/3/items/my-homebrew/payloads/",
+      "https://ia800100.us.archive.org/3/items/my-homebrew/README",
+      "https://ia800100.us.archive.org/3/items/my-homebrew/.zip",
+      "https://ia800100.us.archive.org/3/items/tools.zip",
+      "https://ia800100.us.archive.org/3/items//tools.zip",
+      "https://ia800100.us.archive.org/items/my-homebrew/tools.zip",
+      "https://ia800100.us.archive.org/3/items/my-homebrew/tools.zip#top",
+      /* Other sites, and an address the browser would not send encrypted. */
+      "https://ia800100.us.archive.org.evil.test/3/items/my-homebrew/tools.zip",
+      "https://evilarchive.org/3/items/my-homebrew/tools.zip",
+      "http://ia800100.us.archive.org/3/items/my-homebrew/tools.zip",
+      "https://akirabox.com/download/rk9zKDZRQG0l/PPSA01285-Compressed.7z",
+      "https://a-12.1fichier.com/c1234567890abcdef"
+    };
+    for (size_t i = 0; i < sizeof not_files / sizeof *not_files; i++)
+      assert(!browser_capture_anchor_url("archive.org", not_files[i]));
+    /* A game's capture is as it was: archive.org is no known host, so only the title id vouches. */
+    assert(!browser_capture_anchor_url("PPSA01285", zip));
+    assert(browser_capture_anchor_url("PPSA01285", "https://ia600506.us.archive.org/16/items/x/PPSA01285.zip") == BROWSER_CAPTURE_BOUND);
+    /* Read from the redirect the press gets, in either encoding. */
+    char header[400];
+    const int wrote = snprintf(header, sizeof header, "HTTP/1.1 302 Found\r\nlocation: %s\r\ncontent-length: 0\r\n\r\n", zip);
+    for (size_t step = 1; step <= 2; step++) {
+      unsigned char bytes[sizeof header * 2] = {0};
+      for (size_t i = 0; i < (size_t)wrote; i++) bytes[i * step] = (unsigned char)header[i];
+      BrowserMatch pick = {.prefix = "https://", .filename = "archive.org", .anchor = true};
+      assert(browser_match(&pick, bytes, (size_t)wrote * step));
+      assert(!strcmp(pick.url, zip));
+    }
+    /* A file pressed before this session is passed over; the next one is taken. */
+    BrowserMatch picks = {.prefix = "https://", .filename = "archive.org", .anchor = true, .stale = stale, .baseline = true};
+    assert(!browser_match(&picks, (const unsigned char *)header, (size_t)wrote));
+    assert(picks.stale_count == 1);
+    picks.baseline = false;
+    assert(!browser_match(&picks, (const unsigned char *)header, (size_t)wrote));
+    char next[800];
+    const int both = snprintf(next, sizeof next, "%slocation: %s\r\n", header, files[1]);
+    assert(browser_match(&picks, (const unsigned char *)next, (size_t)both));
+    assert(!strcmp(picks.url, files[1]));
+  }
   // Page mode: the Vikingfile file page a LinkVault vault opens, and nothing else.
   assert(browser_capture_page_url("https://vikingfile.com/f/jjeEUkyPki"));
   assert(browser_capture_page_url("https://vik1ngfile.site/f/jjeEUkyPki"));

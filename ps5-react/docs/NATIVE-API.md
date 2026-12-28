@@ -781,6 +781,15 @@ Anchor mode also accepts the generated routes with no file name of their own,
 gateway, and never a host's own page: LinkVault, MediaFire's `www` page, an
 AkiraBox path outside `/download/`, Vikingfile's `/f/` and the `/<12-character id>`
 pages of Datanodes, Filekeeper and Datavaults.
+The anchor `archive.org` (no title id holds a dot) asks instead for the file a user
+presses on archive.org: an address on one of its servers,
+`https://<server>.archive.org/<n>/items/<item>/<path>`, whose last segment has an
+extension of 1 to 8 letters or digits that no page shows, plays or reads by itself
+(pictures, audio, video, captions, text, pages, scripts, fonts, PDFs, torrents and
+the item's metadata files are passed over). archive.org's pages and `/download/`
+links are never returned; its server's address appears only once a file is pressed,
+in the redirect. Every such link is unbound, so one already in memory before the
+capture began is passed over, and nothing else is accepted on that anchor.
 Snapshots have `id`, `state`, `error` and a matching `url` on
 completion. `cancel()` shuts down the connection, stops the payload's next
 read, and rejects `done` with `AbortError`. Host exit stops and joins the worker.

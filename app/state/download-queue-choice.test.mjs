@@ -9,7 +9,7 @@ const {createDownloadQueue} = await import('./download-queue.js');
 const {folderFormats} = await import('./link-folder.js');
 const {DownloadFormats} = await import('../../ps5-react/runtime/js/download-formats.js');
 
-function harness({filename, after, folder, inspections = []} = {}) {
+function harness({filename, after, folder, inspections = [], options} = {}) {
   const files = new Map();
   const dirs = new Set(['/data']);
   const root = '/data';
@@ -56,7 +56,7 @@ function harness({filename, after, folder, inspections = []} = {}) {
     link: true, ...after ? {after} : {}, ...folder ? {saveTo: `${root}/${folder}`} : {},
   };
   if (!/\.(?:pkg|zip|7z|rar|ffpkg|exfat)$/i.test(filename)) release.format = 'binary';
-  const id = queue.enqueue({id: 'db-test-app', title: 'App'}, release, root);
+  const id = queue.enqueue({id: 'db-test-app', title: 'App'}, release, root, options);
   return {queue, id, files, extractions, root};
 }
 
@@ -143,6 +143,15 @@ test('a file whose headers say package is asked about as one', async () => {
   const job = await until(fixture, ['file-downloaded', 'choice-required', 'failed']);
   assert.equal(job.state, 'choice-required', job.error);
   assert.deepEqual(job.choices, ['install', 'keep']);
+});
+
+// A package from a link picked on archive.org or pasted installs as soon as it is down (link-adder.jsx).
+test('a package queued with ask off installs at once, as in Overdrive, with no question', async () => {
+  const fixture = harness({filename: 'tool.pkg', options: {ask: false}});
+  const job = await until(fixture, ['installer-required', 'choice-required', 'failed']);
+  assert.equal(job.state, 'installer-required', job.error);
+  assert.equal(job.release.after, undefined);
+  assert.equal(job.downloadDestination, '/data/Nightcrate/packages/tool.pkg');
 });
 
 test('what the catalog suggested is only offered first', async () => {

@@ -30,7 +30,8 @@ import { FocusScope, Text, View } from '@ps5-react/core';
     const { top } = useNavState();
 
     const immersive = useIsImmersive();
-    // The Add button: a link from anywhere, then the Downloads page with its new row in focus. A
+    // The Add button: a file picked on archive.org, or a link from anywhere, then the Downloads page
+    // with its new row in focus. A
     // database's link opens the Homebrew section on its apps instead.
     const adder = useLinkAdder({ onAdded: (id) => {
       on.downloads();
@@ -118,7 +119,8 @@ import { FocusScope, Text, View } from '@ps5-react/core';
         /* Keep the five fixed-width utility icons on the right; they never grow captions. */
         /* @__PURE__ */ (0, jsx)(View, { style: { width: 330, flexDirection: "row", alignItems: "center", justifyContent: "flex-end" }, children:
           /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 12 }, children: [
-            /* Add: type or paste a link (an archive.org file, say) and it downloads. */
+            /* Add: archive.org opens in the browser, and the file pressed there downloads
+               (downloads/ArchiveBrowser.jsx); its box also takes a pasted link. */
             /* @__PURE__ */ (0, jsx)(
               NavItem,
               {
@@ -126,7 +128,7 @@ import { FocusScope, Text, View } from '@ps5-react/core';
                 icon: "plus",
                 compact: true,
                 current: false,
-                onPress: adder.paste,
+                onPress: adder.browse,
                 nextFocusDown: down
               }
             ),
@@ -186,7 +188,7 @@ import { FocusScope, Text, View } from '@ps5-react/core';
           ] })
         })
       ] }) }) }),
-      // The Add button's link box and folder picker, over everything, the header included.
+      // The Add button's archive.org box, link box and folder picker, over everything, the header included.
       adder.dialogs,
       // A finished download's question: install it or keep it (downloads/ChoicePrompt.jsx).
       /* @__PURE__ */ (0, jsx)(ChoicePrompt, {})
